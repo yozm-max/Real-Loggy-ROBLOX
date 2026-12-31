@@ -284,6 +284,20 @@ export const botConfig = {
   },
 
   // =========================
+  // MEMBER COUNT SETTINGS
+  // =========================
+  memberCount: {
+    // Label for the total member count (includes bots).
+    memberLabel: 'Member Count',
+
+    // Label for the number of bots.
+    botLabel: 'Bots',
+
+    // Colour of the line on the side of the card.
+    color: "#57F287",
+  },
+
+  // =========================
   // BIRTHDAY SETTINGS
   // =========================
   birthday: {
@@ -533,6 +547,7 @@ const COMMAND_CATEGORY_FEATURE_MAP = {
   birthday: "birthday",
   community: "community",
   economy: "economy",
+  membercount: "membercount",
   fun: "fun",
   giveaway: "giveaways",
   jointocreate: "joinToCreate",
