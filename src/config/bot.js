@@ -197,8 +197,8 @@ export const botConfig = {
     robSuccessRate: 0.4,
 
     // Jail time after failed rob (milliseconds).
-    // 3600000 = 1 hour.
-    robFailJailTime: 3600000,
+    // 1800000 = 30 mins.
+    robFailJailTime: 1800000,
   },
 
   // =========================
