@@ -284,50 +284,6 @@ export const botConfig = {
   },
 
   // =========================
-  // MEMBERCOUNT
-  // =========================
-
-  import { SlashCommandBuilder, EmbedBuilder } from 'discord.js';
-
-export default {
-  data: new SlashCommandBuilder()
-    .setName('membercount')
-    .setDescription('Shows member count, online members and server boosts')
-    .setDMPermission(false),
-
-  async execute(interaction) {
-    // Refetch the server so the counts are up to date
-    const guild = await interaction.guild.fetch();
-
-    const embed = new EmbedBuilder()
-      .setColor(0xa77e7a)
-      .setAuthor({
-        name: guild.name,
-        iconURL: guild.iconURL() ?? undefined,
-      })
-      .addFields(
-        {
-          name: 'Member Count',
-          value: `${interaction.guild.memberCount}`,
-          inline: true,
-        },
-        {
-          name: 'Online Members',
-          value: `${guild.approximatePresenceCount ?? 'N/A'}`,
-          inline: true,
-        },
-        {
-          name: 'Server Boosts',
-          value: `${guild.premiumSubscriptionCount ?? 0} (Level ${guild.premiumTier})`,
-          inline: true,
-        },
-      );
-    
-    await interaction.reply({ embeds: [embed] });
-  },
-};
-  
-  // =========================
   // BIRTHDAY SETTINGS
   // =========================
   birthday: {
