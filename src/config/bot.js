@@ -666,4 +666,3 @@ export function getRandomColor() {
 }
 
 export default botConfig; 
-commands
