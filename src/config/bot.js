@@ -282,23 +282,7 @@ export const botConfig = {
     // Role IDs that bypass giveaway restrictions.
     bypassRoles: [],
   },
-
-  // =========================
-  // MEMBER COUNT SETTINGS
-  // =========================
-  memberCount: {
-    // Label for the total member count (includes bots).
-    memberLabel: 'Member Count',
-
-    // Label for the number of bots.
-    botLabel: 'Bots',
-
-    // Colour of the line on the side of the card.
-    color: "#57F287",
-  },
-
-  
-  
+    
   // =========================
   // BIRTHDAY SETTINGS
   // =========================
