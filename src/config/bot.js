@@ -190,7 +190,7 @@ export const botConfig = {
       daily: 24 * 60 * 60 * 1000,
       work: 10 * 60 * 1000,
       crime: 60 * 60 * 60 * 1000,
-      rob: 30 * 60 * 60 * 1000,
+      rob: 30 * 60 * 1000,
     },
 
     // Chance to succeed when robbing (0.4 = 40%).
