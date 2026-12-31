@@ -1,8 +1,12 @@
-import { EmbedBuilder } from 'discord.js';
-import { logger } from '../../../utils/logger.js';
-import { InteractionHelper } from '../../../utils/interactionHelper.js';
+import { SlashCommandBuilder, EmbedBuilder } from 'discord.js';
+import { logger } from '../../utils/logger.js';
+import { InteractionHelper } from '../../utils/interactionHelper.js';
 
 export default {
+    data: new SlashCommandBuilder()
+        .setName('membercount')
+        .setDescription('Shows the member count and number of bots'),
+
     async execute(interaction, config, client) {
         await InteractionHelper.safeDefer(interaction);
 
