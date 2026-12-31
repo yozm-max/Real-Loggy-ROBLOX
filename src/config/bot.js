@@ -297,6 +297,8 @@ export const botConfig = {
     color: "#57F287",
   },
 
+  
+  
   // =========================
   // BIRTHDAY SETTINGS
   // =========================
@@ -664,3 +666,34 @@ export function getRandomColor() {
 }
 
 export default botConfig;
+
+export default {
+  data: new SlashCommandBuilder()
+    .setName('membercount')
+    .setDescription('Shows the member count and number of bots')
+    .setDMPermission(false),
+
+  async execute(interaction) {
+    // Loading all members can take a few seconds on big servers
+    await interaction.deferReply();
+
+    const { guild } = interaction;
+    const settings = config.memberCount;
+
+    // Needs the Server Members Intent
+    const members = await guild.members.fetch();
+    const bots = members.filter((member) => member.user.bot).size;
+
+    const embed = new EmbedBuilder()
+      .setColor(settings.color)
+      .setAuthor({
+        name: guild.name,
+        iconURL: guild.iconURL() ?? undefined,
+      })
+      .addFields(
+        { name: settings.memberLabel, value: `${members.size}`, inline: true },
+        { name: settings.botLabel, value: `${bots}`, inline: true },
+      );
+
+    await interaction.editReply({ embeds: [embed] });
+  },
