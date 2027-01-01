@@ -28,6 +28,52 @@ import {
 } from '../services/giveawayService.js';
 import { logEvent, EVENT_TYPES } from '../services/loggingService.js';
 
+// Shown on a second click, with a button to leave the giveaway
+async function offerLeave(interaction, client) {
+    const giveawayMessage = interaction.message;
+
+    await interaction.reply({
+        content: 'You\'ve already entered this giveaway! If you would like to leave, click the "Leave Giveaway" button!',
+        components: [new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('gp_leave')
+                .setLabel('Leave Giveaway')
+                .setStyle(ButtonStyle.Danger),
+        )],
+        flags: MessageFlags.Ephemeral
+    });
+
+    const reply = await interaction.fetchReply();
+    const collector = reply.createMessageComponentCollector({ time: 10 * 60 * 1000, max: 1 });
+
+    collector.on('collect', async (i) => {
+        try {
+            await i.deferUpdate();
+            let result = 'This giveaway has already ended.';
+
+            await Mutex.runExclusive(`giveaway:${giveawayMessage.id}`, async () => {
+                const guildGiveaways = await getGuildGiveaways(client, i.guildId);
+                const giveaway = guildGiveaways.find(g => g.messageId === giveawayMessage.id);
+
+                if (!giveaway || giveaway.ended || giveaway.isEnded || isGiveawayEnded(giveaway)) return;
+
+                giveaway.participants = (giveaway.participants || []).filter((id) => id !== i.user.id);
+                await saveGiveaway(client, i.guildId, giveaway);
+
+                // Only the count changes, so the embed and image stay untouched
+                await giveawayMessage.edit({
+                    components: [createGiveawayButtons(false, giveaway.participants.length)]
+                });
+                result = 'You have left the giveaway.';
+            });
+
+            await i.editReply({ content: result, components: [] });
+        } catch (error) {
+            logger.error('Error leaving giveaway:', error);
+        }
+    });
+}
+
 export const giveawayJoinHandler = {
     customId: 'giveaway_join',
     async execute(interaction, client) {
@@ -64,7 +110,7 @@ export const giveawayJoinHandler = {
                 const userId = interaction.user.id;
 
                 if (participants.includes(userId)) {
-                    return replyUserError(interaction, { type: ErrorTypes.UNKNOWN, message: 'You have already entered this giveaway! 🎉' });
+                    return offerLeave(interaction, client);
                 }
 
                 participants.push(userId);
