@@ -1,5 +1,5 @@
-import { SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, ChannelType, MessageFlags } from 'discord.js';
-import { errorEmbed, successEmbed } from '../../utils/embeds.js';
+import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags, AttachmentBuilder } from 'discord.js';
+import { successEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
 import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { saveGiveaway } from '../../utils/giveaways.js';
@@ -93,6 +93,15 @@ export default {
         validateWinnerCount(winnerCount);
         const prizeName = validatePrize(prize);
 
+        if (attachment && !attachment.contentType?.startsWith("image/")) {
+            throw new TitanBotError(
+                'Attachment is not an image',
+                ErrorTypes.VALIDATION,
+                'The attached file must be an image.',
+                { userId: interaction.user.id }
+            );
+        }
+
         if (!targetChannel.isTextBased()) {
             throw new TitanBotError(
                 'Target channel is not text-based',
@@ -109,7 +118,7 @@ export default {
             channelId: targetChannel.id,
             guildId: interaction.guildId,
             prize: prizeName,
-            attachment: prizeImage,
+            image: null,
             hostId: interaction.user.id,
             endTime: endTime,
             endsAt: endTime,
@@ -123,13 +132,25 @@ export default {
         const embed = createGiveawayEmbed(initialGiveawayData, "active");
         const row = createGiveawayButtons(false);
 
+        // Re-upload the image with the message so the link does not break
+        const files = [];
+        if (attachment) {
+            const extension = attachment.name.split('.').pop().toLowerCase();
+            const fileName = `prize.${extension}`;
+            files.push(new AttachmentBuilder(attachment.url, { name: fileName }));
+            embed.setImage(`attachment://${fileName}`);
+        }
+
         const giveawayMessage = await targetChannel.send({
             content: "🎉 **NEW GIVEAWAY** 🎉",
             embeds: [embed],
             components: [row],
+            files,
         });
 
         initialGiveawayData.messageId = giveawayMessage.id;
+        // Save the posted image URL so later embed updates can show it again
+        initialGiveawayData.image = giveawayMessage.embeds[0]?.image?.url ?? null;
         const saved = await saveGiveaway(
             interaction.client,
             interaction.guildId,
