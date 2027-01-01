@@ -150,19 +150,10 @@ export default {
                 .map((id) => `<@${id}>`)
                 .join(",");
 
-            const existingPingMsg = giveaway.winnerPingMessageId
-                ? await channel.messages.fetch(giveaway.winnerPingMessageId).catch(() => null)
-                : null;
-            if (existingPingMsg) {
-                await existingPingMsg.edit({
-                    content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
-                });
-            } else {
-                const newPingMsg = await channel.send({
-                    content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
-                });
-                updatedGiveaway.winnerPingMessageId = newPingMsg.id;
-            }
+            // Always send a new message so the original winner message stays
+            await channel.send({
+                content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
+            });
 
             logger.info(`Giveaway rerolled (message not found, but announced): ${messageId}`);
 
@@ -217,7 +208,7 @@ export default {
 
         // Re-attaches the image so only one shows, inside the embed
         await editGiveawayMessage(message, updatedGiveaway, "reroll", newWinners, {
-            content: "🎉 **GIVEAWAY REROLLED** 🎉",
+            content: "🔄 **GIVEAWAY REROLLED** 🔄",
             components: [createGiveawayButtons(true, participants.length)],
         });
         await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
@@ -226,20 +217,10 @@ export default {
             .map((id) => `<@${id}>`)
             .join(",");
 
-        const existingPingMsg = giveaway.winnerPingMessageId
-            ? await channel.messages.fetch(giveaway.winnerPingMessageId).catch(() => null)
-            : null;
-        if (existingPingMsg) {
-            await existingPingMsg.edit({
-                content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
-            });
-        } else {
-            const newPingMsg = await channel.send({
-                content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
-            });
-            updatedGiveaway.winnerPingMessageId = newPingMsg.id;
-            await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
-        }
+        // Always send a new message so the original winner message stays
+        await channel.send({
+            content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
+        });
 
         logger.info(`Giveaway successfully rerolled: ${messageId} with ${newWinners.length} new winners`);
 
