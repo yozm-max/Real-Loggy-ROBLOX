@@ -5,8 +5,8 @@ import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { getGuildGiveaways, saveGiveaway } from '../../utils/giveaways.js';
 import { 
     selectWinners,
-    createGiveawayEmbed, 
-    createGiveawayButtons 
+    createGiveawayButtons,
+    editGiveawayMessage
 } from '../../services/giveawayService.js';
 import { logEvent, EVENT_TYPES } from '../../services/loggingService.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
@@ -155,11 +155,11 @@ export default {
                 : null;
             if (existingPingMsg) {
                 await existingPingMsg.edit({
-                    content: `🔄 **GIVEAWAY REROLL** 🔄 New winners for **${giveaway.prize}**: ${winnerMentions}!`,
+                    content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
                 });
             } else {
                 const newPingMsg = await channel.send({
-                    content: `🔄 **GIVEAWAY REROLL** 🔄 New winners for **${giveaway.prize}**: ${winnerMentions}!`,
+                    content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
                 });
                 updatedGiveaway.winnerPingMessageId = newPingMsg.id;
             }
@@ -215,14 +215,12 @@ export default {
             updatedGiveaway,
         );
 
-        const newEmbed = createGiveawayEmbed(updatedGiveaway, "reroll", newWinners);
-        const newRow = createGiveawayButtons(true);
-
-        await message.edit({
+        // Re-attaches the image so only one shows, inside the embed
+        await editGiveawayMessage(message, updatedGiveaway, "reroll", newWinners, {
             content: "🔄 **GIVEAWAY REROLLED** 🔄",
-            embeds: [newEmbed],
-            components: [newRow],
+            components: [createGiveawayButtons(true, participants.length)],
         });
+        await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
 
         const winnerMentions = newWinners
             .map((id) => `<@${id}>`)
@@ -233,13 +231,14 @@ export default {
             : null;
         if (existingPingMsg) {
             await existingPingMsg.edit({
-                content: `🔄 **REROLL WINNERS** 🔄 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway! Please contact the host <@${giveaway.hostId}> to claim your prize.`,
+                content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
             });
         } else {
             const newPingMsg = await channel.send({
-                content: `🔄 **REROLL WINNERS** 🔄 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway! Please contact the host <@${giveaway.hostId}> to claim your prize.`,
+                content: `🎉 CONGRATULATIONS ${winnerMentions}! You are the new winner(s) for the **${giveaway.prize}** giveaway!`,
             });
             updatedGiveaway.winnerPingMessageId = newPingMsg.id;
+            await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
         }
 
         logger.info(`Giveaway successfully rerolled: ${messageId} with ${newWinners.length} new winners`);
