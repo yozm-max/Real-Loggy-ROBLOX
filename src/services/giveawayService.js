@@ -449,3 +449,4 @@ export async function checkGiveaways(client) {
     logger.error('Error checking giveaways:', error);
   }
 }
+claim your prize
