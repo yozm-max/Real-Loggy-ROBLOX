@@ -57,6 +57,12 @@ export default {
                 .addChannelTypes(ChannelType.GuildText)
                 .setRequired(false),
         )
+        .addUserOption((option) =>
+            option
+                .setName("host")
+                .setDescription("Who is hosting the giveaway (defaults to you).")
+                .setRequired(false),
+        )
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
     async execute(interaction) {
@@ -88,6 +94,7 @@ export default {
         let prizeName = validatePrize(interaction.options.getString("prize"));
         const attachment = interaction.options.getAttachment("image");
         const targetChannel = interaction.options.getChannel("channel") || interaction.channel;
+        const host = interaction.options.getUser("host") || interaction.user;
 
         let durationMs = parseDuration(durationString);
         validateWinnerCount(winnerCount);
@@ -118,7 +125,7 @@ export default {
                 guildId: interaction.guildId,
                 prize: prizeName,
                 image: null,
-                hostId: interaction.user.id,
+                hostId: host.id,
                 endTime: now + durationMs,
                 endsAt: now + durationMs,
                 winnerCount: winnerCount,
