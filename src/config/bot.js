@@ -650,4 +650,3 @@ export function getRandomColor() {
 }
 
 export default botConfig; 
-gamble
