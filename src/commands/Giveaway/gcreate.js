@@ -170,6 +170,7 @@ export default {
                     description: `Giveaway created: ${prizeName}`,
                     channelId: targetChannel.id,
                     userId: interaction.user.id,
+                    image: initialGiveawayData.image,
                     fields: [
                         {
                             name: 'Prize',
