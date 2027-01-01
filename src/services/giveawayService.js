@@ -1,6 +1,6 @@
 // giveawayService.js
 
-import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
+import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, AttachmentBuilder } from 'discord.js';
 import { logger } from '../utils/logger.js';
 import { TitanBotError, ErrorTypes } from '../utils/errorHandler.js';
 import { getColor, botConfig } from '../config/bot.js';
@@ -190,6 +190,23 @@ export function createGiveawayEmbed(giveaway, status, winners = []) {
     }
 }
 
+// Redraws the message and re-attaches the image so it only shows inside the embed
+export async function editGiveawayMessage(message, giveaway, status, winners = [], extra = {}) {
+    const embed = createGiveawayEmbed(giveaway, status, winners);
+    const options = { ...extra, embeds: [embed] };
+    const imageUrl = message.embeds[0]?.image?.url ?? giveaway.image;
+
+    if (imageUrl) {
+        const name = new URL(imageUrl).pathname.split('/').pop();
+        options.files = [new AttachmentBuilder(imageUrl, { name })];
+        options.attachments = [];
+        embed.setImage(`attachment://${name}`);
+    }
+
+    const edited = await message.edit(options);
+    giveaway.image = edited.embeds[0]?.image?.url ?? null;
+}
+
 export function createGiveawayButtons(ended = false, entryCount = 0) {
     try {
         return new ActionRowBuilder().addComponents(
@@ -369,10 +386,7 @@ export async function checkGiveaways(client) {
           ? winners.map(id => `<@${id}>`).join(', ')
           : 'No valid entries!';
 
-        const endedEmbed = createGiveawayEmbed(giveaway, 'ended', winners);
-
-        await message.edit({
-          embeds: [endedEmbed],
+        await editGiveawayMessage(message, giveaway, 'ended', winners, {
           components: [createGiveawayButtons(true, participants.length)]
         });
 
