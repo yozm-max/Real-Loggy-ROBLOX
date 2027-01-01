@@ -132,6 +132,22 @@ export default {
         const embed = createGiveawayEmbed(initialGiveawayData, "active");
         const row = createGiveawayButtons(false);
 
+        // Turn the duration into readable text, e.g. "1 day" or "2 hours 30 minutes"
+        let remaining = Math.floor(durationMs / 1000);
+        const durationParts = [];
+        for (const [unit, seconds] of [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]]) {
+            const amount = Math.floor(remaining / seconds);
+            remaining %= seconds;
+            if (amount) durationParts.push(`${amount} ${unit}${amount > 1 ? "s" : ""}`);
+        }
+
+        embed.setDescription([
+            "Click 🎉 button to enter!",
+            `Winners: **${winnerCount}**`,
+            `Hosted by: <@${interaction.user.id}>`,
+            `Duration: **${durationParts.join(" ")}**`,
+        ].join("\n"));
+
         // Re-upload the image with the message so the link does not break
         const files = [];
         if (attachment) {
