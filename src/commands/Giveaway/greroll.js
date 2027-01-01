@@ -217,7 +217,7 @@ export default {
 
         // Re-attaches the image so only one shows, inside the embed
         await editGiveawayMessage(message, updatedGiveaway, "reroll", newWinners, {
-            content: "🔄 **GIVEAWAY REROLLED** 🔄",
+            content: "🎉 **GIVEAWAY REROLLED** 🎉",
             components: [createGiveawayButtons(true, participants.length)],
         });
         await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
