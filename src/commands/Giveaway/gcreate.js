@@ -1,5 +1,5 @@
-import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags, AttachmentBuilder } from 'discord.js';
-import { successEmbed } from '../../utils/embeds.js';
+import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags, AttachmentBuilder,
+    ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { saveGiveaway } from '../../utils/giveaways.js';
@@ -83,15 +83,14 @@ export default {
 
         logger.info(`Giveaway creation started by ${interaction.user.tag} in guild ${interaction.guildId}`);
 
-        const durationString = interaction.options.getString("duration");
-        const winnerCount = interaction.options.getInteger("winners");
-        const prize = interaction.options.getString("prize");
+        let durationString = interaction.options.getString("duration");
+        let winnerCount = interaction.options.getInteger("winners");
+        let prizeName = validatePrize(interaction.options.getString("prize"));
         const attachment = interaction.options.getAttachment("image");
         const targetChannel = interaction.options.getChannel("channel") || interaction.channel;
 
-        const durationMs = parseDuration(durationString);
+        let durationMs = parseDuration(durationString);
         validateWinnerCount(winnerCount);
-        const prizeName = validatePrize(prize);
 
         if (attachment && !attachment.contentType?.startsWith("image/")) {
             throw new TitanBotError(
@@ -111,104 +110,206 @@ export default {
             );
         }
 
-        const endTime = Date.now() + durationMs;
-
-        const initialGiveawayData = {
-            messageId: "placeholder",
-            channelId: targetChannel.id,
-            guildId: interaction.guildId,
-            prize: prizeName,
-            image: null,
-            hostId: interaction.user.id,
-            endTime: endTime,
-            endsAt: endTime,
-            winnerCount: winnerCount,
-            participants: [],
-            isEnded: false,
-            ended: false,
-            createdAt: new Date().toISOString()
+        const buildData = () => {
+            const now = Date.now();
+            return {
+                messageId: "placeholder",
+                channelId: targetChannel.id,
+                guildId: interaction.guildId,
+                prize: prizeName,
+                image: null,
+                hostId: interaction.user.id,
+                endTime: now + durationMs,
+                endsAt: now + durationMs,
+                winnerCount: winnerCount,
+                participants: [],
+                isEnded: false,
+                ended: false,
+                createdAt: new Date(now).toISOString()
+            };
         };
 
-        const embed = createGiveawayEmbed(initialGiveawayData, "active");
-        const row = createGiveawayButtons(false);
+        // Builds the embed and re-attaches the image
+        const buildMessage = (data) => {
+            const embed = createGiveawayEmbed(data, "active");
+            const files = [];
+            if (attachment) {
+                const extension = attachment.name.split('.').pop().toLowerCase();
+                const fileName = `prize.${extension}`;
+                files.push(new AttachmentBuilder(attachment.url, { name: fileName }));
+                embed.setImage(`attachment://${fileName}`);
+            }
+            return { embeds: [embed], files };
+        };
 
-        // Re-upload the image with the message so the link does not break
-        const files = [];
-        if (attachment) {
-            const extension = attachment.name.split('.').pop().toLowerCase();
-            const fileName = `prize.${extension}`;
-            files.push(new AttachmentBuilder(attachment.url, { name: fileName }));
-            embed.setImage(`attachment://${fileName}`);
-        }
+        const button = (id, label, emoji, style) =>
+            new ButtonBuilder().setCustomId(id).setLabel(label).setEmoji(emoji).setStyle(style);
 
-        const giveawayMessage = await targetChannel.send({
-            content: "🎉 **NEW GIVEAWAY** 🎉",
-            embeds: [embed],
-            components: [row],
-            files,
-        });
+        const expiresAt = Math.floor(Date.now() / 1000) + 14 * 60;
 
-        initialGiveawayData.messageId = giveawayMessage.id;
-        // Save the posted image URL so later embed updates can show it again
-        initialGiveawayData.image = giveawayMessage.embeds[0]?.image?.url ?? null;
-        const saved = await saveGiveaway(
-            interaction.client,
-            interaction.guildId,
-            initialGiveawayData,
-        );
-
-        if (!saved) {
-            logger.warn(`Failed to save giveaway to database: ${giveawayMessage.id}`);
-        }
-
-        try {
-            await logEvent({
-                client: interaction.client,
-                guildId: interaction.guildId,
-                eventType: EVENT_TYPES.GIVEAWAY_CREATE,
-                data: {
-                    description: `Giveaway created: ${prizeName}`,
-                    channelId: targetChannel.id,
-                    userId: interaction.user.id,
-                    image: initialGiveawayData.image,
-                    fields: [
-                        {
-                            name: 'Prize',
-                            value: prizeName,
-                            inline: true
-                        },
-                        {
-                            name: 'Winners',
-                            value: winnerCount.toString(),
-                            inline: true
-                        },
-                        {
-                            name: 'Duration',
-                            value: durationString,
-                            inline: true
-                        },
-                        {
-                            name: 'Channel',
-                            value: targetChannel.toString(),
-                            inline: true
-                        }
-                    ]
-                }
-            });
-        } catch (logError) {
-            logger.debug('Error logging giveaway creation event:', logError);
-        }
-
-        logger.info(`Giveaway created successfully: ${giveawayMessage.id} in ${targetChannel.name}`);
-
-        await InteractionHelper.safeReply(interaction, {
-            embeds: [
-                successEmbed(
-                    `Giveaway Started! 🎉`,
-                    `A new giveaway for **${prizeName}** has been started in ${targetChannel} and will end in **${durationString}**.`,
+        const buildPreview = () => ({
+            content: `⚠️ Review your giveaway and **click "Start" to start this giveaway**! This message expires <t:${expiresAt}:R>! ⚠️`,
+            ...buildMessage(buildData()),
+            attachments: [],
+            components: [
+                new ActionRowBuilder().addComponents(
+                    button('gp_edit', 'Edit', '🔧', ButtonStyle.Primary),
+                    button('gp_start', 'Start', '▶️', ButtonStyle.Success),
+                ),
+                new ActionRowBuilder().addComponents(
+                    button('gp_cancel', 'Cancel', '✖️', ButtonStyle.Danger),
                 ),
             ],
-            flags: MessageFlags.Ephemeral,
+        });
+
+        const closePreview = (content) => ({ content, embeds: [], components: [], attachments: [] });
+
+        const startGiveaway = async () => {
+            const initialGiveawayData = buildData();
+
+            const giveawayMessage = await targetChannel.send({
+                content: "🎉 **NEW GIVEAWAY** 🎉",
+                ...buildMessage(initialGiveawayData),
+                components: [createGiveawayButtons(false)],
+            });
+
+            initialGiveawayData.messageId = giveawayMessage.id;
+            // Save the posted image URL so later embed updates can show it again
+            initialGiveawayData.image = giveawayMessage.embeds[0]?.image?.url ?? null;
+            const saved = await saveGiveaway(
+                interaction.client,
+                interaction.guildId,
+                initialGiveawayData,
+            );
+
+            if (!saved) {
+                logger.warn(`Failed to save giveaway to database: ${giveawayMessage.id}`);
+            }
+
+            try {
+                await logEvent({
+                    client: interaction.client,
+                    guildId: interaction.guildId,
+                    eventType: EVENT_TYPES.GIVEAWAY_CREATE,
+                    data: {
+                        description: `Giveaway created: ${prizeName}`,
+                        channelId: targetChannel.id,
+                        userId: interaction.user.id,
+                        image: initialGiveawayData.image,
+                        fields: [
+                            {
+                                name: 'Prize',
+                                value: prizeName,
+                                inline: true
+                            },
+                            {
+                                name: 'Winners',
+                                value: winnerCount.toString(),
+                                inline: true
+                            },
+                            {
+                                name: 'Duration',
+                                value: durationString,
+                                inline: true
+                            },
+                            {
+                                name: 'Channel',
+                                value: targetChannel.toString(),
+                                inline: true
+                            }
+                        ]
+                    }
+                });
+            } catch (logError) {
+                logger.debug('Error logging giveaway creation event:', logError);
+            }
+
+            logger.info(`Giveaway created successfully: ${giveawayMessage.id} in ${targetChannel.name}`);
+        };
+
+        const editGiveaway = async (i) => {
+            const modalId = `gp_modal_${i.id}`;
+            const input = (id, label, value) => new ActionRowBuilder().addComponents(
+                new TextInputBuilder()
+                    .setCustomId(id)
+                    .setLabel(label)
+                    .setStyle(TextInputStyle.Short)
+                    .setValue(value)
+                    .setRequired(true),
+            );
+
+            await i.showModal(new ModalBuilder()
+                .setCustomId(modalId)
+                .setTitle('Edit Giveaway')
+                .addComponents(
+                    input('prize', 'Prize', prizeName),
+                    input('winners', 'Number of winners', String(winnerCount)),
+                    input('duration', 'Duration (e.g. 30m, 1h, 5d)', durationString),
+                ));
+
+            const submit = await i.awaitModalSubmit({
+                filter: (m) => m.customId === modalId,
+                time: 5 * 60 * 1000
+            }).catch(() => null);
+            if (!submit) return;
+
+            try {
+                const newPrize = validatePrize(submit.fields.getTextInputValue('prize'));
+                const newWinnerCount = Number(submit.fields.getTextInputValue('winners').trim());
+                validateWinnerCount(newWinnerCount);
+                const newDuration = submit.fields.getTextInputValue('duration').trim();
+                const newDurationMs = parseDuration(newDuration);
+
+                prizeName = newPrize;
+                winnerCount = newWinnerCount;
+                durationString = newDuration;
+                durationMs = newDurationMs;
+            } catch (error) {
+                await submit.reply({
+                    content: error.userMessage ?? 'Invalid value. Check the prize, winners and duration.',
+                    flags: MessageFlags.Ephemeral
+                });
+                return;
+            }
+
+            await submit.deferUpdate();
+            await interaction.editReply(buildPreview());
+        };
+
+        await interaction.editReply(buildPreview());
+        const preview = await interaction.fetchReply();
+        const collector = preview.createMessageComponentCollector({ time: 14 * 60 * 1000 });
+        let finished = false;
+
+        collector.on('collect', async (i) => {
+            try {
+                if (finished) return await i.deferUpdate();
+
+                if (i.customId === 'gp_edit') {
+                    await editGiveaway(i);
+                } else if (i.customId === 'gp_cancel') {
+                    finished = true;
+                    collector.stop('done');
+                    await i.update(closePreview('Giveaway cancelled.'));
+                } else if (i.customId === 'gp_start') {
+                    finished = true;
+                    collector.stop('done');
+                    await i.deferUpdate();
+                    await startGiveaway();
+                    await interaction.editReply(closePreview(`🎉 Giveaway for **${prizeName}** started in ${targetChannel}!`));
+                }
+            } catch (error) {
+                logger.error('Error in giveaway preview:', error);
+                await interaction.editReply(
+                    closePreview('Something went wrong. Check that the bot can send messages and files in that channel, then try again.'),
+                ).catch(() => {});
+            }
+        });
+
+        collector.on('end', async (_, reason) => {
+            if (reason === 'done' || finished) return;
+            finished = true;
+            await interaction.editReply(closePreview('This preview expired. Run `/gcreate` again.')).catch(() => {});
         });
     },
 };
