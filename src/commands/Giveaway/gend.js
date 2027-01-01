@@ -5,8 +5,8 @@ import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { getGuildGiveaways, saveGiveaway } from '../../utils/giveaways.js';
 import { 
     endGiveaway as endGiveawayService,
-    createGiveawayEmbed, 
-    createGiveawayButtons 
+    createGiveawayButtons,
+    editGiveawayMessage
 } from '../../services/giveawayService.js';
 import { logEvent, EVENT_TYPES } from '../../services/loggingService.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
@@ -117,21 +117,19 @@ export default {
             updatedGiveaway,
         );
 
-        const newEmbed = createGiveawayEmbed(updatedGiveaway, "ended", winners);
-        const newRow = createGiveawayButtons(true);
-
-        await message.edit({
+        // Re-attaches the image so only one shows, inside the embed
+        await editGiveawayMessage(message, updatedGiveaway, "ended", winners, {
             content: "🎉 **GIVEAWAY ENDED** 🎉",
-            embeds: [newEmbed],
-            components: [newRow],
+            components: [createGiveawayButtons(true, endResult.participantCount)],
         });
+        await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
 
         if (winners.length > 0) {
             const winnerMentions = winners
                 .map((id) => `<@${id}>`)
                 .join(",");
             const winnerPingMsg = await channel.send({
-                content: `🎉 CONGRATULATIONS ${winnerMentions}! You won the **${updatedGiveaway.prize}** giveaway! Please contact the host <@${updatedGiveaway.hostId}> to claim your prize.`,
+                content: `🎉 CONGRATULATIONS ${winnerMentions}! You won the **${updatedGiveaway.prize}** giveaway.`,
             });
             updatedGiveaway.winnerPingMessageId = winnerPingMsg.id;
             await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway);
