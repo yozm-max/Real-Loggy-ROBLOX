@@ -141,6 +141,9 @@ export default {
             if (amount) durationParts.push(`${amount} ${unit}${amount > 1 ? "s" : ""}`);
         }
 
+        // Remove any old text fields so only the new text shows
+        embed.setFields([]);
+
         embed.setDescription([
             "Click 🎉 button to enter!",
             `Winners: **${winnerCount}**`,
