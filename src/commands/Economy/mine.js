@@ -4,7 +4,7 @@ import { getEconomyData, setEconomyData } from '../../utils/economy.js';
 import { withErrorHandling, createError, ErrorTypes } from '../../utils/errorHandler.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
-const MINE_COOLDOWN = 60 * 60 * 1000;
+const MINE_COOLDOWN = 30 * 60 * 1000;
 const BASE_MIN_REWARD = 400;
 const BASE_MAX_REWARD = 1200;
 const PICKAXE_MULTIPLIER = 1.2;
@@ -38,9 +38,9 @@ export default {
 
             if (now < lastMine + MINE_COOLDOWN) {
                 const remaining = lastMine + MINE_COOLDOWN - now;
-                const hours = Math.floor(remaining / (1000 * 60 * 60));
+                const hours = Math.floor(remaining / (1000 * 60 * 30));
                 const minutes = Math.floor(
-                    (remaining % (1000 * 60 * 60)) / (1000 * 60),
+                    (remaining % (1000 * 60 * 30)) / (1000 * 60),
                 );
 
                 throw createError(
@@ -86,7 +86,7 @@ userData.lastMine = now;
                     value: `$${userData.wallet.toLocaleString()}`,
                     inline: true,
                 })
-                .setFooter({ text: `Next mine available in 1 hour.` });
+                .setFooter({ text: `Next mine available in 30 minutes.` });
 
             await InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
     }, { command: 'mine' })
