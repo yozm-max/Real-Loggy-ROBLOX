@@ -109,6 +109,7 @@ export default {
             channelId: targetChannel.id,
             guildId: interaction.guildId,
             prize: prizeName,
+            attachment: prizeImage,
             hostId: interaction.user.id,
             endTime: endTime,
             endsAt: endTime,
