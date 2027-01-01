@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags, AttachmentBuilder } from 'discord.js';
+import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags, AttachmentBuilder, ButtonStyle } from 'discord.js';
 import { successEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
 import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
@@ -131,6 +131,21 @@ export default {
 
         const embed = createGiveawayEmbed(initialGiveawayData, "active");
         const row = createGiveawayButtons(false);
+
+        // Keep only Enter and Participants. Button IDs stay the same so clicks still work
+        const nameOf = (button) => `${button.data.custom_id} ${button.data.label ?? ""}`.toLowerCase();
+        const buttons = row.components.filter(
+            (button) => !/(^|[\s_:-])end($|[\s_:-])/.test(nameOf(button)),
+        );
+        for (const button of buttons) {
+            const name = nameOf(button);
+            if (/join|enter/.test(name)) {
+                button.setEmoji("🎉").setLabel("0").setStyle(ButtonStyle.Primary);
+            } else if (/participant|view/.test(name)) {
+                button.setEmoji("👥").setLabel("Participants").setStyle(ButtonStyle.Secondary);
+            }
+        }
+        row.setComponents(buttons);
 
         // Turn the duration into readable text, e.g. "1 day" or "2 hours 30 minutes"
         let remaining = Math.floor(durationMs / 1000);
