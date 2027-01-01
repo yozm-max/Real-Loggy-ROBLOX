@@ -23,8 +23,8 @@ import {
     selectWinners,
     isUserRateLimited,
     recordUserInteraction,
-    createGiveawayEmbed,
-    createGiveawayButtons
+    createGiveawayButtons,
+    editGiveawayMessage
 } from '../services/giveawayService.js';
 import { logEvent, EVENT_TYPES } from '../services/loggingService.js';
 
@@ -74,11 +74,10 @@ export const giveawayJoinHandler = {
 
                 logger.debug(`User ${interaction.user.tag} joined giveaway ${interaction.message.id}`);
 
-                const updatedEmbed = createGiveawayEmbed(giveaway, 'active');
+                // Only the count changes, so the embed and image stay untouched
                 const updatedRow = createGiveawayButtons(false, participants.length);
 
                 await interaction.message.edit({
-                    embeds: [updatedEmbed],
                     components: [updatedRow]
                 });
 
@@ -155,14 +154,11 @@ export const giveawayEndHandler = {
 
             logger.info(`Giveaway ended via button by ${interaction.user.tag}: ${interaction.message.id}`);
 
-            const updatedEmbed = createGiveawayEmbed(giveaway, 'ended', winners);
-            const updatedRow = createGiveawayButtons(true, participants.length);
-
-            await interaction.message.edit({
+            await editGiveawayMessage(interaction.message, giveaway, 'ended', winners, {
                 content: '🎉 **GIVEAWAY ENDED** 🎉',
-                embeds: [updatedEmbed],
-                components: [updatedRow]
+                components: [createGiveawayButtons(true, participants.length)]
             });
+            await saveGiveaway(client, interaction.guildId, giveaway);
 
             try {
                 await logEvent({
@@ -279,14 +275,11 @@ export const giveawayRerollHandler = {
 
             logger.info(`Giveaway rerolled via button by ${interaction.user.tag}: ${interaction.message.id}`);
 
-            const updatedEmbed = createGiveawayEmbed(giveaway, 'reroll', newWinners);
-            const updatedRow = createGiveawayButtons(true, participants.length);
-
-            await interaction.message.edit({
+            await editGiveawayMessage(interaction.message, giveaway, 'reroll', newWinners, {
                 content: '🔄 **GIVEAWAY REROLLED** 🔄',
-                embeds: [updatedEmbed],
-                components: [updatedRow]
+                components: [createGiveawayButtons(true, participants.length)]
             });
+            await saveGiveaway(client, interaction.guildId, giveaway);
 
             try {
                 await logEvent({
@@ -496,7 +489,6 @@ export const giveawayViewHandler = {
                             await saveGiveaway(client, interaction.guildId, giveaway);
 
                             await giveawayMessage.edit({
-                                embeds: [createGiveawayEmbed(giveaway, 'active')],
                                 components: [createGiveawayButtons(false, giveaway.participants.length)]
                             });
                         });
