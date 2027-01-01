@@ -46,7 +46,7 @@ export default {
                 throw createError(
                     "Mining cooldown active",
                     ErrorTypes.RATE_LIMIT,
-                    `Your pickaxe is cooling down. Wait for **${minutes}m ${seconds}s** before mining again.`,
+                    `Your pickaxe is cooling down. Wait for **${minutes}m** before mining again.`,
                     { remaining, cooldownType: 'mine' }
                 );
             }
