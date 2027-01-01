@@ -44,6 +44,12 @@ export default {
                 .setDescription("The prize being given away.")
                 .setRequired(true),
         )
+        .addAttachmentOption((option) =>
+            option
+                .setName("image")
+                .setDescription("The image of the prize being given away.")
+                .setRequired(false),
+        )
         .addChannelOption((option) =>
             option
                 .setName("channel")
