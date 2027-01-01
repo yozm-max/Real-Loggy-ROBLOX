@@ -44,7 +44,7 @@ export default {
                 throw createError(
                     "Gamble cooldown active",
                     ErrorTypes.RATE_LIMIT,
-                    `You need to cool down before gambling again. Wait ${seconds}s.`,
+                    `You need to cool down before gambling again. Wait **${seconds}s**.`,
                     { remaining, cooldownType: 'gamble' }
                 );
             }
