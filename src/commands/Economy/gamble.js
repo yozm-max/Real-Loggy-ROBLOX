@@ -6,7 +6,7 @@ import { InteractionHelper } from '../../utils/interactionHelper.js';
 
 const BASE_WIN_CHANCE = 0.5;
 const CLOVER_WIN_BONUS = 0.1;
-const CHARM_WIN_BONUS = 0.08;
+const CHARM_WIN_BONUS = 0.1;
 const PAYOUT_MULTIPLIER = 2.0;
 const GAMBLE_COOLDOWN = 10 * 1000;
 
