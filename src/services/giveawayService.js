@@ -200,7 +200,7 @@ export function createGiveawayButtons(ended = false, entryCount = 0) {
                 .setStyle(ButtonStyle.Primary)
                 .setDisabled(ended),
             new ButtonBuilder()
-                .setCustomId('giveaway_participants')
+                .setCustomId('giveaway_view')
                 .setEmoji('👥')
                 .setLabel('Participants')
                 .setStyle(ButtonStyle.Secondary)
