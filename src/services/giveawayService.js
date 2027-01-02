@@ -172,7 +172,7 @@ export function createGiveawayEmbed(giveaway, status, winners = []) {
             .setDescription(lines.join('\n'))
             .setColor(color)
             .setFooter({ text: isEnded ? 'Ended at' : 'Ends at' })
-            .setTimestamp(endTime);
+            .setTimestamp(isEnded && giveaway.endedAt ? new Date(giveaway.endedAt) : endTime);
 
         if (giveaway.image) {
             embed.setImage(giveaway.image);
