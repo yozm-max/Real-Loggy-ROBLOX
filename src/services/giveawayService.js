@@ -178,6 +178,15 @@ export function createGiveawayEmbed(giveaway, status, winners = []) {
             embed.setImage(giveaway.image);
         }
 
+        // Written straight into the embed data, so patched builder methods can't strip them
+        embed.data.description = lines.join('\n');
+        embed.data.footer = { text: isEnded ? 'Ended at' : 'Ends at' };
+        embed.data.timestamp = new Date(
+            isEnded && giveaway.endedAt ? giveaway.endedAt : endTime
+        ).toISOString();
+
+        logger.info(`Giveaway embed built with footer: ${JSON.stringify(embed.toJSON().footer)}`);
+
         return embed;
     } catch (error) {
         logger.error('Error creating giveaway embed:', error);
